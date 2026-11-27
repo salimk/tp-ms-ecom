@@ -5,7 +5,6 @@ import com.ecom.notificationservice.messaging.event.NotificationEmailRequestedEv
 import com.ecom.notificationservice.service.NotificationService;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
-import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.KafkaHeaders;
@@ -15,11 +14,15 @@ import org.springframework.stereotype.Service;
 
 @Slf4j
 @Service
-@AllArgsConstructor
 public class NotificationConsumer {
 
     private final NotificationService notificationService;
     private final Validator validator;
+
+    public NotificationConsumer(NotificationService notificationService, Validator validator) {
+        this.notificationService = notificationService;
+        this.validator = validator;
+    }
 
     @KafkaListener(topics = "${app.kafka.topic.notification}")
     public void recevoir(
@@ -41,6 +44,7 @@ public class NotificationConsumer {
         }
         // Envoi de DTO contenant les details du courrier au serveur mail
         notificationService.envoyerEmail(dto);
+
         log.info("[Kafka] E-mail envoyé : eventId={} destinataire={}", event.eventId(), event.email());
     }
 }
