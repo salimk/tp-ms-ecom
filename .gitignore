@@ -46,5 +46,11 @@ application-local.yaml
 ### Notes enseignant ###
 /PREPARATION-TP2.md
 /readmeia.md
-/README.md
 /TP2-INSTRUCTIONS-ETUDIANTS.md
+
+### Caches d'outils / fichiers temporaires ###
+DawnCache/
+GPUCache/
+.claude/
+*.docx
+~$*

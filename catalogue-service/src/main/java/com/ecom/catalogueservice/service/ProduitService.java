@@ -51,7 +51,7 @@ public class ProduitService {
     }
 
     @Transactional
-    public ResponseEntity reserverStock(Map<Long, Integer> listeProduitIdQuantite) {
+    public ResponseEntity<Void> reserverStock(Map<Long, Integer> listeProduitIdQuantite) {
         for(Map.Entry<Long, Integer> entry : listeProduitIdQuantite.entrySet()) {
             Long id=entry.getKey();
             int quantite=entry.getValue();

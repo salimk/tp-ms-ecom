@@ -56,7 +56,7 @@ public class ProduitController {
     }
 
     @PostMapping("/updatestock")
-    public ResponseEntity<?> reserverStock(@Valid @RequestBody ReservationStockDto reservation) {
-        return ResponseEntity.ok(produitService.reserverStock(reservation.getListeProduitIdQuantite()));
+    public ResponseEntity<Void> reserverStock(@Valid @RequestBody ReservationStockDto reservation) {
+        return produitService.reserverStock(reservation.getListeProduitIdQuantite());
     }
 }
