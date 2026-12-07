@@ -23,6 +23,9 @@ public class Commande {
     private String idempotencyKey;
     @Column(nullable = false)
     private Long clientId;
+    /** E-mail du client, renseigné par la validation du client. */
+    @Column
+    private String emailClient;
     @Column(nullable = false)
     private Date dateCommande;
     @OneToMany(mappedBy = "commande", cascade = CascadeType.ALL, orphanRemoval = true)

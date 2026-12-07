@@ -1,9 +1,5 @@
--- Jeu de démonstration idempotent : rejouable à chaque démarrage.
--- La colonne email_client est créée si elle n'existe pas encore (état V7). Elle sera
--- rendue NOT NULL par l'entité au jalon V8 (partie 5.2) ; la ligne de démonstration
--- porte donc déjà une valeur, ce qui rend la montée de schéma sans danger.
-ALTER TABLE commande ADD COLUMN IF NOT EXISTS email_client VARCHAR(255);
-
+-- Jeu de démonstration rejouable : la commande de démonstration est fusionnée
+-- sur sa clé d'idempotence et ses lignes sont reconstruites à chaque démarrage.
 MERGE INTO commande (idempotency_key, client_id, email_client, date_commande, prix_total, statut)
 KEY (idempotency_key)
 VALUES ('commande-demo-1', 1, 'demo@example.com', CURRENT_TIMESTAMP, 8297.48, 'CONFIRMEE');
