@@ -19,4 +19,6 @@ public class CommandeDtoFull implements Serializable {
     List<LigneCommandeDtoFull> lignesCommande;
     BigDecimal prixTotal;
     StatutCommande statut;
+    /** Renseigné uniquement sur une commande annulée. */
+    String motifAnnulation;
 }

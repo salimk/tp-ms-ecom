@@ -37,4 +37,7 @@ public class Commande {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private StatutCommande statut = StatutCommande.EN_ATTENTE_CLIENT;
+    /** Raison du refus, recopiée du fait qui a annulé la commande ; {@code null} sinon. */
+    @Column(length = 255)
+    private String motifAnnulation;
 }

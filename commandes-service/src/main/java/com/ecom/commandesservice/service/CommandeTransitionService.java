@@ -109,6 +109,11 @@ public class CommandeTransitionService {
             if (recuPayload.emailClient() != null) {
                 commande.setEmailClient(recuPayload.emailClient());
             }
+            // Le motif reste en base : c'est la seule trace lisible par le client
+            // via GET /commandes/{id} une fois la commande annulée.
+            if (motif != null) {
+                commande.setMotifAnnulation(motif);
+            }
             if (recuPayload.prixTotal() != null
                     && recuPayload.prixTotal().signum() > 0) {
                 commande.setPrixTotal(recuPayload.prixTotal());
