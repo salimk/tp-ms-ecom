@@ -8,9 +8,7 @@ import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
-/**
- * DTO for {@link com.ecom.commandesservice.entite.Commande}
- */
+/** Vue enrichie : nom et e-mail du client, détail des produits, lus par OpenFeign. */
 @Data
 public class CommandeDtoFull implements Serializable {
     Long id;

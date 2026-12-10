@@ -1,16 +1,18 @@
 package com.ecom.notificationservice.messaging;
 
+import com.ecom.contratevent.commande.CommandeConfirmeeEvent;
+import com.ecom.contratevent.commun.CommandePayload;
 import com.ecom.notificationservice.dto.NotificationEmailDto;
-import com.ecom.notificationservice.messaging.event.NotificationEmailRequestedEvent;
 import com.ecom.notificationservice.service.NotificationService;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
-import org.springframework.kafka.support.KafkaHeaders;
-import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 @Slf4j
 @Service
@@ -24,28 +26,32 @@ public class NotificationConsumer {
         this.validator = validator;
     }
 
-    @KafkaListener(topics = "${app.kafka.topic.notification}")
-    public void recevoir(
-            @Payload NotificationEmailRequestedEvent event,
-            @Header(KafkaHeaders.RECEIVED_PARTITION) int partition,
-            @Header(KafkaHeaders.OFFSET) long offset) {
+    @KafkaListener(topics = "${app.kafka.topic.commande-confirmee}")
+    public void recevoir(@Payload CommandeConfirmeeEvent event) {
 
-        log.info("[Kafka] Message reçu : eventId={} commandeId={} partition={} offset={}",
-                event.eventId(), event.commandeId(), partition, offset);
-        // Conversion en DTO de validation (réutilise les contraintes existantes)
+        log.info("[Kafka] Commande confirmée reçue : eventId={} commandeId={}",
+                event.eventId(), event.commande().id());
+
+        CommandePayload commande = event.commande();
         NotificationEmailDto dto = new NotificationEmailDto(
-                event.email(),
-                event.sujet(),
-                event.contenu()
+                commande.emailClient(),
+                "Commande n° " + commande.id() + " confirmée",
+                "Bonjour,\n\nvotre commande n° " + commande.id()
+                        + " est confirmée. Montant : "
+                        + montant(commande.prixTotal()) + ".\n\nMerci de votre confiance."
         );
+
         var violations = validator.validate(dto);
         if (!violations.isEmpty()) {
             throw new ConstraintViolationException("Événement invalide eventId=" + event.eventId(), violations);
         }
-        // Envoi de DTO contenant les details du courrier au serveur mail
-        notificationService.envoyerEmail(dto);
 
-        log.info("[Kafka] E-mail envoyé : eventId={} destinataire={}", event.eventId(), event.email());
+        notificationService.envoyerEmail(dto);
+        log.info("[Kafka] E-mail envoyé : eventId={} destinataire={}", event.eventId(), dto.destinataire());
+    }
+
+    private static String montant(BigDecimal total) {
+        return total == null ? "-" : total.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 }
 

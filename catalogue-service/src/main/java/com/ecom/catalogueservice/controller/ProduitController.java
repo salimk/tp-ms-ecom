@@ -1,7 +1,6 @@
 package com.ecom.catalogueservice.controller;
 
 import com.ecom.catalogueservice.dto.ProduitDto;
-import com.ecom.catalogueservice.dto.ReservationStockDto;
 import com.ecom.catalogueservice.entite.Produit;
 import com.ecom.catalogueservice.mapper.ProduitMapper;
 import com.ecom.catalogueservice.service.ProduitService;
@@ -53,10 +52,5 @@ public class ProduitController {
     public ResponseEntity<Void> supprimerProduit(@PathVariable Long id) {
         produitService.supprimerProduit(id);
         return ResponseEntity.noContent().build();
-    }
-
-    @PostMapping("/updatestock")
-    public ResponseEntity<Void> reserverStock(@Valid @RequestBody ReservationStockDto reservation) {
-        return produitService.reserverStock(reservation.getListeProduitIdQuantite());
     }
 }

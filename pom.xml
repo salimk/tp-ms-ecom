@@ -9,6 +9,7 @@
     <packaging>pom</packaging>
     <name>TP-MS-Ecom</name>
     <modules>
+        <module>contrat-event</module>
         <module>clients-service</module>
         <module>catalogue-service</module>
         <module>commandes-service</module>

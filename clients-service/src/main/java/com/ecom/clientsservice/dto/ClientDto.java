@@ -12,9 +12,7 @@ import jakarta.validation.constraints.Size;
 import java.io.Serializable;
 import java.util.Objects;
 
-/**
- * DTO for {@link com.ecom.clientsservice.entite.Client}
- */
+/** Client exposé par l'API et lu par commandes-service. */
 public class ClientDto implements Serializable {
     private final Long id;
     @NotBlank

@@ -7,9 +7,7 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.util.Date;
 
-/**
- * DTO for {@link com.ecom.commandesservice.entite.Commande}
- */
+/** Vue résumée d'une commande. */
 @Value
 public class CommandeDto implements Serializable {
     Long id;

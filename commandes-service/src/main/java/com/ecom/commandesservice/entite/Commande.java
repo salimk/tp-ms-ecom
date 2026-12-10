@@ -23,7 +23,7 @@ public class Commande {
     private String idempotencyKey;
     @Column(nullable = false)
     private Long clientId;
-    /** E-mail du client, renseigné par la validation du client. */
+    /** E-mail du client, renseigné par {@code client.validee}. */
     @Column
     private String emailClient;
     @Column(nullable = false)
@@ -36,5 +36,5 @@ public class Commande {
     private BigDecimal prixTotal = BigDecimal.ZERO;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private StatutCommande statut = StatutCommande.EN_ATTENTE;
+    private StatutCommande statut = StatutCommande.EN_ATTENTE_CLIENT;
 }

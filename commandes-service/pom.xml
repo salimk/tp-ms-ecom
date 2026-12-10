@@ -107,6 +107,11 @@
             <artifactId>spring-kafka-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>com.ecom</groupId>
+            <artifactId>contrat-event</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
     </dependencies>
 

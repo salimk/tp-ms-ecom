@@ -5,9 +5,7 @@ import lombok.Value;
 import java.io.Serializable;
 import java.math.BigDecimal;
 
-/**
- * DTO for {@link com.ecom.commandesservice.entite.LigneCommande}
- */
+/** Ligne d'une commande avec ses prix figés. */
 @Value
 public class LigneCommandeDto implements Serializable {
     Long id;

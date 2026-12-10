@@ -8,9 +8,7 @@ import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 
-/**
- * DTO for {@link com.ecom.commandesservice.entite.Commande}
- */
+/** Vue d'une commande avec ses lignes, sur les seules références produit. */
 @Value
 public class CommandeDtoDetail implements Serializable {
     Long id;

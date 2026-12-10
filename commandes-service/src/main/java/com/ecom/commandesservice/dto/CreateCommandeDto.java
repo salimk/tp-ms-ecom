@@ -11,9 +11,7 @@ import lombok.Value;
 import java.io.Serializable;
 import java.util.List;
 
-/**
- * DTO for {@link com.ecom.commandesservice.entite.Commande}
- */
+/** Corps de création : le client et les lignes demandées, sans prix ni statut. */
 @Value
 public class CreateCommandeDto implements Serializable {
     @NotNull
@@ -30,9 +28,7 @@ public class CreateCommandeDto implements Serializable {
         this.lignesCommande = lignesCommande;
     }
 
-    /**
-     * DTO for {@link com.ecom.commandesservice.entite.LigneCommande}
-     */
+    /** Ligne demandée : le produit et la quantité. */
     @Value
     public static class LigneCommandeDto1 implements Serializable {
         @NotNull

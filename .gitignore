@@ -36,6 +36,7 @@ build/
 *.log
 *.mv.db
 *.trace.db
+data/
 .env
 .env.*
 !.env.example

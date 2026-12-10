@@ -5,9 +5,7 @@ import lombok.Data;
 import java.io.Serializable;
 import java.math.BigDecimal;
 
-/**
- * DTO for {@link com.ecom.commandesservice.entite.LigneCommande}
- */
+/** Ligne complétée par le nom, la description et le SKU lus sur le catalogue. */
 @Data
 public class LigneCommandeDtoFull implements Serializable {
     Long id;
