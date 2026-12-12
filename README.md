@@ -1,11 +1,20 @@
 # MS-Ecom
-## Jalon V8.0 : Gérer des transactions POST en EDA avec le pattern Saga chorégraphiée
+## Jalon V8.1 : Fiabiliser la saga — outbox transactionnelle et journal des faits traités
 Projet pédagogique réalisé dans le cadre de l’apprentissage par projet de la formation **J2EE avancé et Spring Boot**, destinée aux étudiants de **5e année d’ingénierie en développement à l’EMSI**, enseignée par **M. KHALIL Salim**.
 
 Application e-commerce minimale. Le processus de commande est piloté par une
 **saga chorégraphiée** : la commande est enregistrée immédiatement
 (`POST` → `202`), puis chaque service réagit aux **faits** publiés sur Kafka et
 publie le sien, sans appel direct entre services.
+
+La publication est **fiabilisée de bout en bout** :
+
+- chaque producteur écrit le fait dans une table `outbox_event` **dans la même
+  transaction** que son changement d’état, puis l’envoie à Kafka après le
+  commit ; un relais reprend périodiquement les lignes restées sans
+  acquittement ;
+- chaque consommateur consigne l’`eventId` traité dans une table
+  `processed_event` : un fait rejoué est ignoré sans produire de second effet.
 
 ## Services
 
@@ -35,12 +44,24 @@ commande.cree
 Les noms de topics se lisent `commande.<ce qui est traité>.<fait au passé>` : un
 événement décrit ce qui s’est passé, jamais ce qu’il faut faire.
 
+## Fiabilité de la publication et des effets
+
+| Mécanisme | Table | Rôle |
+|---|---|---|
+| **Outbox transactionnelle** | `outbox_event` | l’état métier et le fait sont validés dans la même transaction ; l’envoi Kafka suit le commit, et un relais republie ce qui n’a pas été acquitté |
+| **Journal des faits traités** | `processed_event` | la garde et l’effet partagent la même transaction ; un `eventId` déjà vu est acquitté sans être rejoué |
+
+Les deux mécanismes vont ensemble : l’outbox supprime la perte, le journal
+supprime le double effet.
+
 ## Environnement
 
 - Java 17, Spring Boot, Maven.
 - Kafka (broker unique KRaft) + Kafka UI (`http://localhost:8090`) et Mailpit
   (`http://localhost:8025`), via `docker-compose.yml`.
-- Bases H2 : `commandes` et `catalogue` sur fichier (`data/`), `clients` en mémoire.
+- Bases H2 sur fichier (`data/`) : `commandesdb`, `cataloguedb`, `clientsdb`,
+  `notifdb` — l’état métier, l’outbox et le journal des faits traités
+  survivent au redémarrage.
 
 ## Diagramme de classes
 ![diagramme-class.png](diagramme-class.png)
