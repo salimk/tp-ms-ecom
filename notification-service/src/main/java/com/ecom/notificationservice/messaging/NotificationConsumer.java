@@ -6,6 +6,7 @@ import com.ecom.notificationservice.dto.NotificationEmailDto;
 import com.ecom.notificationservice.service.NotificationService;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
+import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.messaging.handler.annotation.Payload;
@@ -16,15 +17,11 @@ import java.math.RoundingMode;
 
 @Slf4j
 @Service
+@AllArgsConstructor
 public class NotificationConsumer {
 
     private final NotificationService notificationService;
     private final Validator validator;
-
-    public NotificationConsumer(NotificationService notificationService, Validator validator) {
-        this.notificationService = notificationService;
-        this.validator = validator;
-    }
 
     @KafkaListener(topics = "${app.kafka.topic.commande-confirmee}")
     public void recevoir(@Payload CommandeConfirmeeEvent event) {
@@ -46,7 +43,9 @@ public class NotificationConsumer {
             throw new ConstraintViolationException("Événement invalide eventId=" + event.eventId(), violations);
         }
 
-        notificationService.envoyerEmail(dto);
+        if (!notificationService.traiterConfirmation(event.eventId(), dto)) {
+            return;
+        }
         log.info("[Kafka] E-mail envoyé : eventId={} destinataire={}", event.eventId(), dto.destinataire());
     }
 
@@ -54,5 +53,3 @@ public class NotificationConsumer {
         return total == null ? "-" : total.setScale(2, RoundingMode.HALF_UP).toPlainString();
     }
 }
-
-

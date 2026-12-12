@@ -18,17 +18,13 @@ import com.ecom.contratevent.commun.CommandePayload;
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import lombok.AllArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 
-@Slf4j
 @Service
 @AllArgsConstructor
 public class CommandeService {
@@ -72,7 +68,7 @@ public class CommandeService {
         return commandeMapperDetailFull.toDto(commande);
     }
 
-    /** Enregistre la commande puis publie {@code commande.cree} après le commit. */
+    /** Enregistre la commande et son fait {@code commande.cree} dans la même transaction. */
     @Transactional
     public Commande createCommande(Commande commande, String idempotencyKey) {
         if (idempotencyKey == null || idempotencyKey.isBlank()
@@ -99,24 +95,8 @@ public class CommandeService {
         CommandePayload payload = eventMapper.toPayload(enregistree);
 
         CommandeCreeeEvent evenement = CommandeCreeeEvent.creer(payload, idempotencyKey);
-        afterCommit(() -> eventPublisher.publier(evenement));
+        eventPublisher.publier(evenement);
 
         return enregistree;
-    }
-
-    /** Exécute une action une fois la transaction validée. */
-    private void afterCommit(Runnable action) {
-        TransactionSynchronizationManager.registerSynchronization(
-                new TransactionSynchronization() {
-                    @Override
-                    public void afterCommit() {
-                        try {
-                            action.run();
-                        } catch (RuntimeException ex) {
-                            log.error("[Kafka] Publication après commit impossible : {}", ex.getMessage());
-                        }
-                    }
-                }
-        );
     }
 }

@@ -15,4 +15,6 @@ MERGE INTO produit (id, nom, description, sku, prix, qte_stock) KEY (id) VALUES 
 MERGE INTO produit (id, nom, description, sku, prix, qte_stock) KEY (id) VALUES (13, 'Razer Blade 15', 'PC Gamer 15,6″ QHD 240 Hz, Intel Core i7-12800H, RTX 3070 Ti, 16 Go RAM, 1 To SSD', 'SKU-RAZ-BLADE15-I7-16-1T-3070T', 2199.00, 1);
 MERGE INTO produit (id, nom, description, sku, prix, qte_stock) KEY (id) VALUES (14, 'Fitbit Charge 5', 'Tracker d’activité GPS intégré, écran AMOLED couleur, autonomie 7 jours, noir acier', 'SKU-FIT-CHG5-BSB', 179.95, 10);
 MERGE INTO produit (id, nom, description, sku, prix, qte_stock) KEY (id) VALUES (15, 'Amazon Echo Dot (5e génération)', 'Enceinte intelligente avec Alexa, tissu glacier, contrôle vocal', 'SKU-AMZ-ECHOD5-GL', 59.99, 10);
+
+-- La sequence d'identite reprend apres les identifiants du jeu de demonstration.
 ALTER TABLE produit ALTER COLUMN id RESTART WITH 16;

@@ -3,8 +3,13 @@ package com.ecom.catalogueservice.service;
 import com.ecom.catalogueservice.entite.Produit;
 import com.ecom.catalogueservice.entite.Reservation;
 import com.ecom.catalogueservice.entite.StatutReservation;
+import com.ecom.catalogueservice.messaging.CatalogueEventPublisher;
 import com.ecom.catalogueservice.repository.ProduitRepository;
 import com.ecom.catalogueservice.repository.ReservationRepository;
+import com.ecom.contratevent.catalogue.CommandeProduitRefuseeEvent;
+import com.ecom.contratevent.catalogue.CommandeProduitReserveeEvent;
+import com.ecom.contratevent.client.CommandeClientValideeEvent;
+import com.ecom.contratevent.commande.CommandeAnnuleeEvent;
 import com.ecom.contratevent.commun.CommandePayload;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +23,8 @@ import java.util.List;
 
 /**
  * Réservation du stock d'une commande, en une seule transaction :
- * vérification globale, débit et insertion de la réservation sont atomiques.
+ * dédoublonnage, vérification globale, débit, insertion de la réservation et
+ * enregistrement du fait de sortie sont atomiques.
  */
 @Slf4j
 @Service
@@ -30,12 +36,58 @@ public class ReservationService {
 
     private final ProduitRepository produitRepository;
     private final ReservationRepository reservationRepository;
+    private final ProcessedEventService processedEventService;
+    private final CatalogueEventPublisher publisher;
 
+    /**
+     * Traite {@code commande.client.validee} de bout en bout : si le fait a
+     * déjà été consommé, rien n'est rejoué ; sinon le stock est réservé et le
+     * fait correspondant est enregistré dans la même transaction.
+     */
     @Transactional
-    public Resultat reserver(CommandePayload commande) {
+    public void traiterValidation(CommandeClientValideeEvent event) {
+        if (!processedEventService.marquerTraite(event.eventId())) {
+            return;
+        }
+
+        // Le catalogue fige les prix dans le payload avant publication.
+        CommandePayload enrichi = enrichirAvecPrix(event.commande());
+        Resultat resultat = reserver(event.commande());
+
+        if (resultat.reservee()) {
+            publisher.publierReservee(CommandeProduitReserveeEvent.depuis(
+                    event, enrichi, resultat.reservationId()));
+            log.info("[Saga] produit.reservee publié : commandeId={} reservationId={} prixTotal={}",
+                    event.commande().id(), resultat.reservationId(), enrichi.prixTotal());
+        } else {
+            publisher.publierRefusee(CommandeProduitRefuseeEvent.depuis(
+                    event, enrichi, resultat.motif()));
+            log.info("[Saga] produit.refusee publié : commandeId={} motif={}",
+                    event.commande().id(), resultat.motif());
+        }
+    }
+
+    /**
+     * Traite {@code commande.annulee} : le stock est rendu une seule fois, et
+     * seulement si une réservation acquise existe.
+     */
+    @Transactional
+    public void traiterAnnulation(CommandeAnnuleeEvent event) {
+        if (!processedEventService.marquerTraite(event.eventId())) {
+            return;
+        }
+        liberer(event.commande());
+    }
+
+    /**
+     * Vérifie puis débite le stock, et enregistre la réservation. Appelée dans
+     * la transaction de {@link #traiterValidation}.
+     */
+    private Resultat reserver(CommandePayload commande) {
         Long commandeId = commande.id();
 
-        // Réjeu : la réservation existe déjà, le stock ne doit pas être redébité.
+        // Second filet : un fait re-fabriqué avec un nouvel eventId ne doit pas
+        // débiter deux fois la même commande.
         if (reservationRepository.existsByCommandeId(commandeId)) {
             log.info("[Saga] Réservation déjà acquise pour commandeId={} : rejeu ignoré", commandeId);
             return reservationRepository.findByCommandeId(commandeId)
@@ -76,11 +128,8 @@ public class ReservationService {
      * Libère une réservation acquise : le stock débité est recrédité et la
      * réservation passe en {@code LIBEREE}. Sans réservation acquise, cas
      * nominal d'une annulation avant réservation, il n'y a rien à rendre.
-     *
-     * @return {@code true} si un débit a été compensé
      */
-    @Transactional
-    public boolean liberer(CommandePayload commande) {
+    private void liberer(CommandePayload commande) {
         Long commandeId = commande.id();
 
         Reservation reservation = reservationRepository.findByCommandeId(commandeId)
@@ -89,7 +138,7 @@ public class ReservationService {
 
         if (reservation == null) {
             log.info("[Saga] Aucune réservation à libérer pour commandeId={}", commandeId);
-            return false;
+            return;
         }
 
         for (CommandePayload.LigneCommandePayload ligne : commande.lignesCommande()) {
@@ -100,11 +149,10 @@ public class ReservationService {
         reservation.setStatut(StatutReservation.LIBEREE);
         log.info("[Saga] Stock libéré : commandeId={} reservationId={}",
                 commandeId, reservation.getId());
-        return true;
     }
 
     /** Complète le payload avec les prix, dont catalogue-service est propriétaire. */
-    public CommandePayload enrichirAvecPrix(CommandePayload commande) {
+    private CommandePayload enrichirAvecPrix(CommandePayload commande) {
         BigDecimal total = BigDecimal.ZERO;
         List<CommandePayload.LigneCommandePayload> enrichies = new ArrayList<>();
         for (CommandePayload.LigneCommandePayload ligne : commande.lignesCommande()) {

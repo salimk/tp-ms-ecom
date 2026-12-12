@@ -15,8 +15,6 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.EnumSet;
 
@@ -40,29 +38,42 @@ public class CommandeTransitionService {
 
     private final CommandeRepository commandeRepository;
     private final CommandeEventPublisher publisher;
+    private final ProcessedEventService processedEventService;
 
     // Faits reçus
 
     @Transactional
     public void surClientValide(CommandeClientValideeEvent event) {
+        if (!processedEventService.marquerTraite(event.eventId())) {
+            return;
+        }
         appliquer(event.commande().id(), event, event.commande(),
                 "client.validee", StatutCommande.EN_ATTENTE_STOCK, ATTENTE_CLIENT, null);
     }
 
     @Transactional
     public void surClientRefuse(CommandeClientRefuseeEvent event) {
+        if (!processedEventService.marquerTraite(event.eventId())) {
+            return;
+        }
         appliquer(event.commande().id(), event, event.commande(),
                 "client.refusee", StatutCommande.ANNULEE, ATTENTE_CLIENT, event.motif());
     }
 
     @Transactional
     public void surProduitReserve(CommandeProduitReserveeEvent event) {
+        if (!processedEventService.marquerTraite(event.eventId())) {
+            return;
+        }
         appliquer(event.commande().id(), event, event.commande(),
                 "produit.reservee", StatutCommande.CONFIRMEE, AVANT_RESERVATION, null);
     }
 
     @Transactional
     public void surProduitRefuse(CommandeProduitRefuseeEvent event) {
+        if (!processedEventService.marquerTraite(event.eventId())) {
+            return;
+        }
         appliquer(event.commande().id(), event, event.commande(),
                 "produit.refusee", StatutCommande.ANNULEE, AVANT_RESERVATION, event.motif());
     }
@@ -74,6 +85,9 @@ public class CommandeTransitionService {
      */
     @Transactional
     public void surAnnulationFinale(CommandeAnnuleeEvent event) {
+        if (!processedEventService.marquerTraite(event.eventId())) {
+            return;
+        }
         Long commandeId = event.commande().id();
         int modifiees = commandeRepository.transitionner(
                 commandeId, StatutCommande.ANNULEE, APRES_RESERVATION);
@@ -134,27 +148,13 @@ public class CommandeTransitionService {
 
         if (cible == StatutCommande.ANNULEE) {
             CommandeAnnuleeEvent annulee = CommandeAnnuleeEvent.depuis(recu, recuPayload, motif);
-            publierApresCommit(() -> publisher.publier(annulee));
+            publisher.publier(annulee);
             return;
         }
 
         // Confirmation : seule transition qui termine la saga par un succès.
         CommandePayload confirmeePayload = recuPayload.avecStatut(cible.name());
         CommandeConfirmeeEvent confirmee = CommandeConfirmeeEvent.depuis(recu, confirmeePayload);
-        publierApresCommit(() -> publisher.publier(confirmee));
-    }
-
-    private void publierApresCommit(Runnable action) {
-        TransactionSynchronizationManager.registerSynchronization(
-                new TransactionSynchronization() {
-                    @Override
-                    public void afterCommit() {
-                        try {
-                            action.run();
-                        } catch (RuntimeException ex) {
-                            log.error("[Kafka] Publication après commit impossible : {}", ex.getMessage());
-                        }
-                    }
-                });
+        publisher.publier(confirmee);
     }
 }
