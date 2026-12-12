@@ -10,12 +10,7 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
-/**
- * Réagit à {@code commande.client.validee} : tente la réservation du stock et
- * publie le fait correspondant (accepté ou refusé). Réagit aussi à
- * {@code commande.annulee} : libère la réservation acquise, pour que le stock
- * soit rendu quand une annulation suit la réservation.
- */
+/** Réserve le stock à la validation client, le libère à l'annulation. */
 @Slf4j
 @Component
 @AllArgsConstructor

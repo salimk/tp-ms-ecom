@@ -18,12 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.EnumSet;
 
-/**
- * Application des transitions d'état déclenchées par les faits reçus. Chaque
- * transition est un UPDATE conditionnel : aucune ligne modifiée ({@code 0})
- * signifie un rejeu ou un message trop tardif, cas journalisé sans erreur ni
- * publication.
- */
+/** Applique les transitions d'état ; un UPDATE sans effet signale un rejeu. */
 @Slf4j
 @Service
 @AllArgsConstructor
@@ -78,11 +73,7 @@ public class CommandeTransitionService {
                 "produit.refusee", StatutCommande.ANNULEE, AVANT_RESERVATION, event.motif());
     }
 
-    /**
-     * Annulation décidée après la réservation : la commande repasse en
-     * {@code ANNULEE}. Aucun fait n'est republié, sinon la transition
-     * s'auto-alimenterait ; le stock est rendu par catalogue-service.
-     */
+    /** Annule après réservation, sans republier de fait. */
     @Transactional
     public void surAnnulationFinale(CommandeAnnuleeEvent event) {
         if (!processedEventService.marquerTraite(event.eventId())) {
@@ -98,12 +89,7 @@ public class CommandeTransitionService {
 
     // Cœur commun
 
-    /**
-     * Applique la transition, recopie les données enrichies (e-mail, prix)
-     * puis publie le fait de sortie.
-     *
-     * @param motif {@code null} pour une confirmation, texte pour une annulation
-     */
+    /** Applique la transition, recopie les données enrichies puis publie le fait. */
     private void appliquer(Long commandeId, EnvelopeEvenement recu, CommandePayload recuPayload,
                            String fait, StatutCommande cible,
                            EnumSet<StatutCommande> attendus, String motif) {
@@ -123,8 +109,7 @@ public class CommandeTransitionService {
             if (recuPayload.emailClient() != null) {
                 commande.setEmailClient(recuPayload.emailClient());
             }
-            // Le motif reste en base : c'est la seule trace lisible par le client
-            // via GET /commandes/{id} une fois la commande annulée.
+            // Le motif reste en base pour GET /commandes/{id}.
             if (motif != null) {
                 commande.setMotifAnnulation(motif);
             }
@@ -152,7 +137,7 @@ public class CommandeTransitionService {
             return;
         }
 
-        // Confirmation : seule transition qui termine la saga par un succès.
+        // Confirmation : fin de la saga.
         CommandePayload confirmeePayload = recuPayload.avecStatut(cible.name());
         CommandeConfirmeeEvent confirmee = CommandeConfirmeeEvent.depuis(recu, confirmeePayload);
         publisher.publier(confirmee);

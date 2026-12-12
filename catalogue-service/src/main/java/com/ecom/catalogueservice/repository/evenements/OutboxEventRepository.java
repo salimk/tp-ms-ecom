@@ -14,10 +14,10 @@ import java.util.UUID;
 @Repository
 public interface OutboxEventRepository extends JpaRepository<OutboxEvent, Long> {
 
-    /** Lignes d'un statut donné, créées avant la limite : candidates à la republication. */
+    /** Lignes en attente plus vieilles que la limite. */
     List<OutboxEvent> findByStatutAndCreeLeBefore(int statut, Instant limite);
 
-    /** Acquitte une ligne en une seule requête, sans la charger en mémoire. */
+    /** Acquitte la ligne sans la charger. */
     @Modifying
     @Query("update OutboxEvent e set e.statut = :statut, e.envoyeLe = :envoyeLe "
             + "where e.eventId = :eventId")

@@ -10,13 +10,7 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.util.List;
 
-/**
- * Filet de sécurité de l'envoi direct : reprend périodiquement les lignes
- * restées en attente d'acquittement (broker indisponible, arrêt brutal entre
- * le commit et l'envoi) et les republie. La même clé de partition garantit
- * que le fait repart au même endroit ; les consommateurs dédoublonnent sur
- * l'identifiant du fait.
- */
+/** Republie périodiquement les faits que le broker n'a pas acquittés. */
 @Slf4j
 @Component
 public class OutboxRelay {

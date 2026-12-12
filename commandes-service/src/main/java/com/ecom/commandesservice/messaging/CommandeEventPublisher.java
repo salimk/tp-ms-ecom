@@ -7,11 +7,7 @@ import com.ecom.contratevent.commande.CommandeCreeeEvent;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/**
- * Publication des trois faits produits par commandes-service.
- * La clé Kafka est {@code commandeId} : tous les événements d'une commande
- * vont dans la même partition, donc dans l'ordre.
- */
+/** Publication des faits de commandes-service, clé = commandeId. */
 @Component
 @AllArgsConstructor
 public class CommandeEventPublisher {

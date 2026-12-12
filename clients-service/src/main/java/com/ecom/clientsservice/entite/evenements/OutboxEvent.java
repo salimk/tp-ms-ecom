@@ -6,12 +6,7 @@ import lombok.*;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Fait produit par le service, écrit dans la même transaction que le
- * changement d'état puis envoyé à Kafka. La ligne reste en statut
- * {@code 0} tant que le broker ne l'a pas acquittée ; elle est alors
- * republiée par le relais.
- */
+/** Fait écrit dans la transaction métier puis envoyé à Kafka. */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -23,11 +18,11 @@ public class OutboxEvent {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Identifiant de l'occurrence : clé d'envoi et de dédoublonnage chez les consommateurs. */
+    /** Identifiant du fait, utilisé aussi pour le dédoublonnage. */
     @Column(nullable = false, unique = true)
     private UUID eventId;
 
-    /** Clé de partition Kafka : tous les faits d'une commande restent ordonnés. */
+    /** Clé de partition Kafka : garde l'ordre des faits d'une commande. */
     @Column(nullable = false, length = 255)
     private String clePartition;
 
@@ -39,7 +34,7 @@ public class OutboxEvent {
     @Column(nullable = false)
     private String payload;
 
-    /** {@code 0} = en attente d'acquittement, {@code 1} = envoyé. */
+    /** 0 = en attente, 1 = envoyé. */
     @Column(nullable = false)
     private int statut;
 

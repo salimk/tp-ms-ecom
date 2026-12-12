@@ -6,11 +6,7 @@ import lombok.*;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Journal des faits déjà consommés. L'identifiant du fait est la clé : un
- * second message portant le même {@code eventId} est un rejeu et ne doit pas
- * être retraité.
- */
+/** Faits déjà consommés ; l'eventId sert de clé de dédoublonnage. */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

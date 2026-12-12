@@ -13,17 +13,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
-/**
- * Applique la règle de validation du client à une commande créée. Le
- * dédoublonnage, la décision et l'enregistrement du fait de sortie sont
- * validés dans la même transaction.
- */
+/** Valide le client d'une commande créée et publie le fait correspondant. */
 @Slf4j
 @Service
 @AllArgsConstructor
 public class ValidationClientService {
 
-    /** Règle de validation : un client n'est accepté qu'en état 1. */
+    /** Un client n'est accepté qu'en état 1. */
     private static final int ETAT_ACCEPTE = 1;
 
     private final ClientRepository clientRepository;

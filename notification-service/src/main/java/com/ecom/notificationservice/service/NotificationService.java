@@ -16,13 +16,7 @@ public class NotificationService {
     private final JavaMailSender mailSender;
     private final ProcessedEventService processedEventService;
 
-    /**
-     * Envoie la confirmation une seule fois. La marque du fait traité est
-     * écrite dans la même transaction que l'envoi : si celui-ci échoue, elle
-     * est annulée et le message pourra être rejoué.
-     *
-     * @return {@code false} si le fait avait déjà été traité
-     */
+    /** Envoie la confirmation une seule fois, la marque étant écrite dans la même transaction. */
     @Transactional
     public boolean traiterConfirmation(UUID eventId, NotificationEmailDto notificationEmailDto) {
         if (!processedEventService.marquerTraite(eventId)) {
@@ -33,7 +27,7 @@ public class NotificationService {
     }
 
     public void envoyerEmail(NotificationEmailDto notificationEmailDto) {
-       // model de message
+        // Construction du message.
         SimpleMailMessage message=new SimpleMailMessage();
         message.setFrom("noreply@ecom.com");
         message.setTo(notificationEmailDto.destinataire());

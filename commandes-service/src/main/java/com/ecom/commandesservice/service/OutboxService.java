@@ -16,12 +16,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Écriture des faits dans la table de sortie, dans la transaction métier :
- * l'état et l'événement sont validés ensemble, donc jamais l'un sans l'autre.
- * L'envoi Kafka est tenté après le commit ; la ligne n'est acquittée qu'à la
- * confirmation du broker, et ce qui reste en attente est repris par le relais.
- */
+/** Écrit le fait en base dans la transaction métier, puis l'envoie après le commit. */
 @Slf4j
 @Service
 @AllArgsConstructor
@@ -35,11 +30,7 @@ public class OutboxService {
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final TransactionTemplate transactionTemplate;
 
-    /**
-     * Persiste le fait puis programme son envoi pour après le commit.
-     *
-     * @param cle clé de partition Kafka, ici {@code commandeId} en texte
-     */
+    /** Persiste le fait et programme son envoi après le commit. */
     public void emettre(String topic, String cle, EnvelopeEvenement evenement) {
         String payload = serialiser(evenement);
 
@@ -55,10 +46,7 @@ public class OutboxService {
         apresCommit(() -> envoyer(topic, cle, payload, evenement.eventId()));
     }
 
-    /**
-     * Envoie une ligne déjà persistée. Le callback du broker s'exécute hors de
-     * toute transaction : l'acquittement ouvre donc la sienne.
-     */
+    /** Envoie une ligne persistée ; l'acquittement ouvre sa propre transaction. */
     void envoyer(String topic, String cle, String payload, UUID eventId) {
         kafkaTemplate.send(topic, cle, payload)
                 .whenComplete((result, ex) -> {
@@ -74,13 +62,13 @@ public class OutboxService {
                 });
     }
 
-    /** Passe la ligne en « envoyé » dans une transaction dédiée. */
+    /** Passe la ligne à « envoyé ». */
     void marquerEnvoye(UUID eventId) {
         transactionTemplate.executeWithoutResult(status ->
                 repository.marquerEnvoye(eventId, ENVOYE, Instant.now()));
     }
 
-    /** Sérialise le fait une seule fois : la même chaîne est stockée puis envoyée. */
+    /** Sérialise une seule fois : la même chaîne est stockée puis envoyée. */
     private String serialiser(EnvelopeEvenement evenement) {
         try {
             return objectMapper.writeValueAsString(evenement);
@@ -90,7 +78,7 @@ public class OutboxService {
         }
     }
 
-    /** Exécute une action une fois la transaction validée. */
+    /** Exécute une action après le commit. */
     private void apresCommit(Runnable action) {
         TransactionSynchronizationManager.registerSynchronization(
                 new TransactionSynchronization() {

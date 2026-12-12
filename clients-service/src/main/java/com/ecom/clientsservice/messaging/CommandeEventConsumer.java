@@ -9,11 +9,7 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
-/**
- * Réagit à {@code commande.cree} : délègue l'application de SA règle de
- * validation sur le client, qui publie {@code client.validee} ou
- * {@code client.refusee}.
- */
+/** Traite commande.cree en appliquant la règle de validation du client. */
 @Slf4j
 @Component
 @AllArgsConstructor
